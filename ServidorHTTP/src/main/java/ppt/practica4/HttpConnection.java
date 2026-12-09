@@ -38,7 +38,7 @@ import java.util.logging.Logger;
 public class HttpConnection implements Runnable {
 
     //Parámetros globales del servicio
-    public static final String DOCUMENT_ROOT = "./users/";
+    public static final String DOCUMENT_ROOT = "./www";
     public static final String DEFAULT_DOCUMENT = "/index.html";
 
     public static final int HTTP_1_1_REQUEST_PARAMETERS = 0;//CAMBIAR
@@ -61,6 +61,7 @@ public class HttpConnection implements Runnable {
             BufferedReader bis = new BufferedReader(new InputStreamReader(socket.getInputStream()));
 
             String line = bis.readLine();//Se obtiene la línea de petición/request line
+            //METHOD PATH VERSION
             String request_line = line;//Se guarda para mostrarla más tarde
             String host_field = "";//Para guardar la cabecera Host
 
@@ -75,25 +76,60 @@ public class HttpConnection implements Runnable {
                     //TAREA 2 Buscamos la cabecera HOST
                     if (line.startsWith("Host:")) {
                         String partes[] = line.split(":");
+                        if(partes.length==2){
+                            System.out.println("Cabecera host: "+partes[1]);
+                            host_field=partes[1].trim();
+                        }
                     }
 
                 }
 
                 //TAREA 2. Analiazar la línea de petición, MÉTODO SP RUTA SP VERSIÓN
                 String requestParts[] = request_line.split(" ");
+                
+                /*
+                if (requestParts.length != 3) throw new HTTPException400("Parámetros incorrectos");
+                 */
                 if (requestParts.length == 3) {
-                    //TAREA 2. Extraer el método
-                    //TAREA 2. Extraer la ruta y recurso
+                    //TAREA 2. Comprobar versión 
+                    //TAREA 2.Extraer el método
+                    String method = requestParts[0];//Método
+                    String version = requestParts[2];//Versión
+                    
+                    if (method.compareToIgnoreCase("get") == 0) {
+                        String fileName="";
 
-                    // Esto se debe eliminar solo está para responder al cliente
-                    // con una respuesta básica para comprobar conectividad
-                    dos.write(("HTTP/1.1 200 OK" + CRLF).getBytes());
-                    dos.write(("Connection: close" + CRLF).getBytes());
-                    dos.write(("Content-Type: text/html" + CRLF).getBytes());
-                    dos.write(("Content-Length: 52" + CRLF).getBytes());
-                    dos.write((CRLF).getBytes());
-                    dos.write(("<html><meta charset='utf-8'><p>Práctica 4</p></html>" + CRLF).getBytes());
-                    dos.flush();
+                        //TAREA 2. Extraer la ruta y recurso
+                        if(requestParts[1].compareToIgnoreCase("/") == 0){
+                            path=DEFAULT_DOCUMENT;
+                        }else{
+                            path=requestParts[1];
+                            if(!path.startsWith("/")){
+                                path="/"+path;
+                            }
+                        }
+                        
+                        fileName = DOCUMENT_ROOT+"/"+host_field+path;
+                        System.out.println("Recurso:"+fileName);
+                        
+                        
+                        
+                        
+                        // Esto se debe eliminar solo está para responder al cliente
+                        // con una respuesta básica para comprobar conectividad
+                        dos.write(("HTTP/1.1 200 OK" + CRLF).getBytes());
+                        dos.write(("Connection: close" + CRLF).getBytes());
+                        dos.write(("Content-Type: text/html" + CRLF).getBytes());
+                        dos.write(("Content-Length: 52" + CRLF).getBytes());
+                        dos.write((CRLF).getBytes());
+                        dos.write(("<html><meta charset='utf-8'><p>Práctica 4</p></html>" + CRLF).getBytes());
+                        dos.flush();
+                    } else {
+                        dos.write(("HTTP/1.1 405 Method not allowed" + CRLF).getBytes());
+                        dos.write(("Connection: close" + CRLF).getBytes());
+                        dos.write((CRLF).getBytes());
+                        dos.flush();
+                    }
                     //Eliminar hasta aquí
                 } else {
                     dos.write(("HTTP/1.1 400 Bad request" + CRLF).getBytes());
@@ -104,6 +140,14 @@ public class HttpConnection implements Runnable {
                 }
 
             }
+            /*
+            catch (HTTPException400 ex400) {
+                dos.write(("HTTP/1.1 400 Bad request" + CRLF).getBytes());
+                dos.write(("Connection: close" + CRLF).getBytes());
+                dos.write((CRLF).getBytes());
+                dos.flush();
+            }
+             */
         } catch (IOException ex) {
             Logger.getLogger(HttpConnection.class.getName()).log(Level.SEVERE, null, ex);
         } finally {
@@ -119,13 +163,10 @@ public class HttpConnection implements Runnable {
 
 }
 
-class HTTPException extends Exception{
-
+class HTTPException extends Exception {
 
 }
 
-
-class HTTPException400 extends HTTPException{
-
+class HTTPException400 extends HTTPException {
 
 }
