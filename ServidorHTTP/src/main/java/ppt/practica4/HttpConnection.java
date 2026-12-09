@@ -111,18 +111,19 @@ public class HttpConnection implements Runnable {
                         
                         fileName = DOCUMENT_ROOT+"/"+host_field+path;
                         System.out.println("Recurso:"+fileName);
-                        
+                        byte[] data = readFile(fileName);
                         
                         
                         
                         // Esto se debe eliminar solo está para responder al cliente
                         // con una respuesta básica para comprobar conectividad
+                        String msg = "<html><head><meta charset='utf-8'></head><body><p>Práctica 4</p><body></html>" + CRLF;
                         dos.write(("HTTP/1.1 200 OK" + CRLF).getBytes());
                         dos.write(("Connection: close" + CRLF).getBytes());
                         dos.write(("Content-Type: text/html" + CRLF).getBytes());
-                        dos.write(("Content-Length: 52" + CRLF).getBytes());
+                        dos.write(("Content-Length: " +data.length+ CRLF).getBytes());
                         dos.write((CRLF).getBytes());
-                        dos.write(("<html><meta charset='utf-8'><p>Práctica 4</p></html>" + CRLF).getBytes());
+                        dos.write(data);
                         dos.flush();
                     } else {
                         dos.write(("HTTP/1.1 405 Method not allowed" + CRLF).getBytes());
@@ -160,6 +161,16 @@ public class HttpConnection implements Runnable {
         }
 
     }
+    
+private byte[] readFile(String path) throws FileNotFoundException, IOException{
+
+    byte []data;
+    File file = new File(path);
+    FileInputStream fis = new FileInputStream(file);
+    data = new byte[(int)file.length()];
+    fis.read(data);
+    return data;    
+}
 
 }
 
@@ -170,3 +181,4 @@ class HTTPException extends Exception {
 class HTTPException400 extends HTTPException {
 
 }
+
