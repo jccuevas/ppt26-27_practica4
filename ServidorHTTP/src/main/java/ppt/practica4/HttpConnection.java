@@ -76,9 +76,9 @@ public class HttpConnection implements Runnable {
                     //TAREA 2 Buscamos la cabecera HOST
                     if (line.startsWith("Host:")) {
                         String partes[] = line.split(":");
-                        if(partes.length==2){
-                            System.out.println("Cabecera host: "+partes[1]);
-                            host_field=partes[1].trim();
+                        if (partes.length == 2) {
+                            System.out.println("Cabecera host: " + partes[1]);
+                            host_field = partes[1].trim();
                         }
                     }
 
@@ -86,7 +86,7 @@ public class HttpConnection implements Runnable {
 
                 //TAREA 2. Analiazar la línea de petición, MÉTODO SP RUTA SP VERSIÓN
                 String requestParts[] = request_line.split(" ");
-                
+
                 /*
                 if (requestParts.length != 3) throw new HTTPException400("Parámetros incorrectos");
                  */
@@ -95,33 +95,34 @@ public class HttpConnection implements Runnable {
                     //TAREA 2.Extraer el método
                     String method = requestParts[0];//Método
                     String version = requestParts[2];//Versión
-                    
+                    String contentType = "text/html";
+
                     if (method.compareToIgnoreCase("get") == 0) {
-                        String fileName="";
+                        String fileName = "";
 
                         //TAREA 2. Extraer la ruta y recurso
-                        if(requestParts[1].compareToIgnoreCase("/") == 0){
-                            path=DEFAULT_DOCUMENT;
-                        }else{
-                            path=requestParts[1];
-                            if(!path.startsWith("/")){
-                                path="/"+path;
+                        if (requestParts[1].compareToIgnoreCase("/") == 0) {
+                            path = DEFAULT_DOCUMENT;
+                        } else {
+                            path = requestParts[1];
+                            if (!path.startsWith("/")) {
+                                path = "/" + path;
                             }
                         }
-                        
-                        fileName = DOCUMENT_ROOT+"/"+host_field+path;
-                        System.out.println("Recurso:"+fileName);
+
+                        fileName = DOCUMENT_ROOT + "/" + host_field + path;
+                        System.out.println("Recurso:" + fileName);
                         byte[] data = readFile(fileName);
-                        
-                        
-                        
+                        //Pendiente controlar el error con IF o excepción.
+
+                        contentType = getContentType(path);
                         // Esto se debe eliminar solo está para responder al cliente
                         // con una respuesta básica para comprobar conectividad
-                        String msg = "<html><head><meta charset='utf-8'></head><body><p>Práctica 4</p><body></html>" + CRLF;
+                        //String msg = "<html><head><meta charset='utf-8'></head><body><p>Práctica 4</p><body></html>" + CRLF;
                         dos.write(("HTTP/1.1 200 OK" + CRLF).getBytes());
                         dos.write(("Connection: close" + CRLF).getBytes());
-                        dos.write(("Content-Type: text/html" + CRLF).getBytes());
-                        dos.write(("Content-Length: " +data.length+ CRLF).getBytes());
+                        dos.write(("Content-Type: " + contentType + CRLF).getBytes());
+                        dos.write(("Content-Length: " + data.length + CRLF).getBytes());
                         dos.write((CRLF).getBytes());
                         dos.write(data);
                         dos.flush();
@@ -161,24 +162,36 @@ public class HttpConnection implements Runnable {
         }
 
     }
-    
-private byte[] readFile(String path) throws FileNotFoundException, IOException{
 
-    byte []data;
-    File file = new File(path);
-    FileInputStream fis = new FileInputStream(file);
-    data = new byte[(int)file.length()];
-    fis.read(data);
-    return data;    
+    private byte[] readFile(String path) throws FileNotFoundException, IOException {
+
+        byte[] data;
+        File file = new File(path);
+        FileInputStream fis = new FileInputStream(file);
+        data = new byte[(int) file.length()];
+        fis.read(data);
+        return data;
+    }
+
+    public String getContentType(String path) {
+
+        String type = "text/plain";
+        path = path.toLowerCase();
+        if (path.endsWith(",.html") || path.endsWith(",.htm")) {
+            type = "text/html";
+        } else if (path.endsWith(",.jpg") || path.endsWith(",.jpeg")) {
+            type = "img/jpeg";
+            
+        }
+
+        return type;
+    }
 }
 
-}
+    class HTTPException extends Exception {
 
-class HTTPException extends Exception {
+    }
 
-}
+    class HTTPException400 extends HTTPException {
 
-class HTTPException400 extends HTTPException {
-
-}
-
+    }
