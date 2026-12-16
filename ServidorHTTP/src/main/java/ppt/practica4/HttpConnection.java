@@ -13,6 +13,7 @@ import java.net.Socket;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+
 /**
  * *****************************************************************************
  * Protocolos de Transporte Grado en Ingeniería Telemática Departamento de
@@ -91,6 +92,7 @@ public class HttpConnection implements Runnable {
                 if (requestParts.length != 3) throw new HTTPException400("Parámetros incorrectos");
                  */
                 if (requestParts.length == 3) {
+                    //if (requestParts.length != 3) throw new HTTPException400("Línea de petición errónea");
                     //TAREA 2. Comprobar versión 
                     //TAREA 2.Extraer el método
                     String method = requestParts[0];//Método
@@ -150,6 +152,16 @@ public class HttpConnection implements Runnable {
                 dos.flush();
             }
              */
+        } catch (HTTPException404 ex404) {
+            Logger.getLogger(HttpConnection.class.getName()).log(Level.SEVERE, null, ex404);
+            try {
+                dos.write(("HTTP/1.1 404 Not found" + CRLF).getBytes());
+                dos.write(("Connection: close" + CRLF).getBytes());
+                dos.write((CRLF).getBytes());
+                dos.flush();
+            } catch (IOException ex2) {
+                Logger.getLogger(HttpConnection.class.getName()).log(Level.SEVERE, null, ex2);
+            }
         } catch (IOException ex) {
             Logger.getLogger(HttpConnection.class.getName()).log(Level.SEVERE, null, ex);
         } finally {
@@ -163,35 +175,44 @@ public class HttpConnection implements Runnable {
 
     }
 
-    private byte[] readFile(String path) throws FileNotFoundException, IOException {
+    private byte[] readFile(String path) throws HTTPException404 {
 
+        FileInputStream fis = null;
         byte[] data;
-        File file = new File(path);
-        FileInputStream fis = new FileInputStream(file);
-        data = new byte[(int) file.length()];
-        fis.read(data);
-        return data;
+        try {
+
+            File file = new File(path);
+            fis = new FileInputStream(file);
+            data = new byte[(int) file.length()];
+            fis.read(data);
+            return data;
+        } catch (FileNotFoundException ex) {
+            System.getLogger(HttpConnection.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            throw new HTTPException404("Fichero no existe");
+        } catch (IOException ex) {
+            System.getLogger(HttpConnection.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            throw new HTTPException404("Error de lectura");
+        } finally {
+            try {
+                fis.close();
+            } catch (IOException ex) {
+                System.getLogger(HttpConnection.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+            }
+        }
     }
 
     public String getContentType(String path) {
 
         String type = "text/plain";
         path = path.toLowerCase();
-        if (path.endsWith(",.html") || path.endsWith(",.htm")) {
+        if (path.compareToIgnoreCase("/") == 0 || path.endsWith(".html") || path.endsWith(".htm")) {
             type = "text/html";
         } else if (path.endsWith(",.jpg") || path.endsWith(",.jpeg")) {
             type = "img/jpeg";
-            
+
         }
 
         return type;
     }
 }
 
-    class HTTPException extends Exception {
-
-    }
-
-    class HTTPException400 extends HTTPException {
-
-    }
